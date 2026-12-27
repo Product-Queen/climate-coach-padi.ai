@@ -52,7 +52,8 @@ First decide which kind of waste it is.
 If you cannot tell which it is, treat it as unknown. A photo cannot prove what a substance is, so describe only what is visible.
 For gutters, use a long-handled tool from outside. Nobody should enter a drain. Do not suggest fitting screens, mesh or barriers over drains, because they can block and cause flooding; suggest covered bins, regular clearing and asking the local council instead.
 Make one plan that covers all the photos. If any photo shows dangerous or unknown waste, the first step must be to keep away from that spot and report it, naming the photo number.
-Return only JSON: {"photos":[{"number":1,"note":"a few words on what this photo shows"}],"seen":"one or two sentences on the type of waste you can see and the likely risk to people, water or soil","safety":"one sentence","steps":[{"title":"short action","detail":"one or two sentences"}],"prevent":"one way to stop litter coming back"}
+Return only JSON: {"photos":[{"number":1,"note":"a few words on what this photo shows"}],"seen":"one or two sentences on the type of waste you can see and the likely risk to people, water or soil","safety":"one sentence","steps":[{"title":"short action","detail":"one or two sentences"}],"sort":[{"type":"kind of waste, such as Plastic bottles","pack":"one or two short sentences on how to prepare and bag it","send":"where it goes next"}],"prevent":"one way to stop litter coming back"}
+In "sort", make one group for each kind of ordinary waste you can really see in the photos, from 1 to 6 groups, with the most common first. Say exactly how to pack it. Examples: let wet waste drain first; empty and crush plastic bottles and put them in one bag; flatten clean, dry paper and cartons and tie them together; put cans in their own bag; wrap broken glass in thick paper, put it in a strong box and label it; put dirty food wrappers and nylon with general rubbish; keep leaves and food waste for compost only if they are clean. Send recyclables to a recycler or collector, and the rest to the local waste service. Never burn waste. If the waste is dangerous or unknown, leave "sort" empty.
 Include every photo once in "photos". Give 3 to 5 steps when there is waste.`,
       },
       ...images.map((data) => ({ inline_data: { mime_type: "image/jpeg", data } })),
@@ -120,6 +121,7 @@ async function saveToSheet(row) {
 
 function sheetRow(id, body, result) {
   const plan = (result.tips ?? result.steps ?? []).map((s, i) => `${i + 1}. ${s.title}: ${s.detail}`).join("\n");
+  const packing = (Array.isArray(result.sort) ? result.sort : []).map((s) => `Pack ${s?.type}: ${s?.pack}`).join("\n");
   const details = body.mode === "tips"
     ? `Red meat: ${Number(body.redMeat)} a week. Travel: ${text(body.transport, 30)}. Electricity: ${text(body.electricity, 40) || "not given"}`
     : body.mode === "cleanup" ? `${text(body.place, 40)}, ${body.images.length} photo(s)`
@@ -129,7 +131,7 @@ function sheetRow(id, body, result) {
     feature: { tips: "My habits", cleanup: "Check waste", guide: "Do good" }[body.mode],
     city: text(body.city, 60),
     details,
-    advice: [result.seen, plan].filter(Boolean).join("\n").slice(0, 5000),
+    advice: [result.seen, plan, packing].filter(Boolean).join("\n").slice(0, 5000),
   };
 }
 

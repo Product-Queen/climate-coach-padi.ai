@@ -5,9 +5,9 @@ A web app that gives practical climate tips based on daily habits, and safe acti
 ## Features
 
 1. **Climate tips:** three tips based on your city, food, transport and electricity.
-2. **Badges:** points for greener travel and eating less red meat.
+2. **Badges:** save or share a badge picture after rating the advice. No sign-up needed.
 3. **Waste photo check:** upload up to 20 photos and see what waste is visible.
-4. **Safe cleaning steps:** for everyday waste, gutters and small oil spills.
+4. **Safe cleaning steps:** for everyday waste, gutters and small oil spills, with how to pack each kind of waste.
 5. **Danger warnings:** keep away from unknown chemicals, and who to report them to.
 6. **Tree planting guide**
 7. **Flower planting guide**
