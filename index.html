@@ -28,6 +28,7 @@ button,input,select{font:inherit;color:inherit}
 .tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 form,.result{background:var(--card);border-radius:14px;padding:22px 20px}
 label{display:block;font-weight:650;margin:0 0 6px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
 .field{margin-bottom:18px}
 input,select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:9px;background:#fff;min-height:48px}
 .hint{color:var(--soft);font-size:.92rem;margin:6px 0 0}
@@ -75,18 +76,35 @@ a{color:var(--deep);font-weight:650}
   </div>
 
   <form id="tips">
+    <div class="field"><label for="habit">What do you want tips on?</label>
+      <select id="habit" required>
+        <option value="food">Food</option><option value="transport">Transport</option><option value="light">Light at home</option>
+      </select></div>
     <div class="field"><label for="city">Which city do you live in?</label>
       <input id="city" maxlength="60" required placeholder="Lagos" autocomplete="address-level2"></div>
-    <div class="field"><label for="redMeat">How many times a week do you eat red meat?</label>
-      <input id="redMeat" type="number" inputmode="numeric" min="0" max="21" step="1" required aria-describedby="meatHint">
-      <p class="hint" id="meatHint">Beef, goat, lamb or pork. Enter 0 if you don't.</p></div>
-    <div class="field"><label for="transport">How do you usually get around?</label>
-      <select id="transport" required>
-        <option value="">Choose one</option><option>Car</option><option>Bus</option><option>Motorcycle or tricycle</option>
-        <option>Train</option><option>Bicycle</option><option>Walking</option><option>I mostly work from home</option>
-      </select></div>
-    <div class="field"><label for="electricity">Monthly electricity spend (optional)</label>
-      <input id="electricity" maxlength="40" placeholder="₦5,000"></div>
+    <fieldset data-habit="food">
+      <div class="field"><label for="food">What do you usually eat?</label>
+        <input id="food" maxlength="200" required placeholder="Rice and stew, eba, beef, bread"></div>
+      <div class="field"><label for="avoid">Any food to leave out? (optional)</label>
+        <input id="avoid" maxlength="100" placeholder="Groundnuts, pork" aria-describedby="avoidHint">
+        <p class="hint" id="avoidHint">If you have an allergy, always check the ingredients yourself too.</p></div>
+    </fieldset>
+    <fieldset data-habit="transport" hidden disabled>
+      <div class="field"><label for="transport">How do you usually get around?</label>
+        <select id="transport" required>
+          <option value="">Choose one</option><option>Car</option><option>Bus</option><option>Motorcycle or tricycle</option>
+          <option>Train</option><option>Bicycle</option><option>Walking</option><option>I mostly work from home</option>
+        </select></div>
+    </fieldset>
+    <fieldset data-habit="light" hidden disabled>
+      <div class="field"><label for="power">Where does your light mostly come from?</label>
+        <select id="power" required>
+          <option value="">Choose one</option><option>Public electricity</option><option>Generator</option>
+          <option>Both public electricity and generator</option><option>Solar or inverter</option>
+        </select></div>
+      <div class="field"><label for="electricity">Monthly spend on light (optional)</label>
+        <input id="electricity" maxlength="40" placeholder="₦5,000"></div>
+    </fieldset>
     <button class="go">Get my tips</button>
   </form>
 
@@ -167,19 +185,21 @@ function steps(items) {
   return list;
 }
 
-// Points encourage greener habits. They do not measure CO2.
-function habitBadge(meat, transport) {
-  const green = ["Bus", "Train", "Bicycle", "Walking"].includes(transport);
-  const points = (green ? 10 : 0) + (meat < 2 ? 5 : 0);
-  const name = points >= 15 ? "Eco Champion" : points >= 10 ? "Eco Enthusiast" : "Eco Explorer";
-  return { name, points };
-}
+const BADGES = {
+  food: ["Green Plate Hero", "for learning to eat greener"],
+  transport: ["Green Travel Hero", "for learning to travel greener"],
+  light: ["Power Saver Hero", "for learning to save power at home"],
+  cleanup: ["Clean-up Hero", "for making a safe clean-up plan"],
+  "Plant trees": ["Eco-friendly Hero", "for learning to plant trees"],
+  "Plant flowers": ["Eco-friendly Hero", "for learning to plant flowers"],
+  "Beautify a street or road": ["Street Hero", "for planning a more beautiful street"],
+  "Organise a community clean-up": ["Community Hero", "for planning a community clean-up"],
+  "Healthy living": ["Healthy Living Hero", "for learning healthy daily habits"],
+};
 
 function badgeFor(payload) {
-  if (payload.mode === "tips") return { title: habitBadge(payload.redMeat, payload.transport).name, reason: "for checking my daily habits" };
-  if (payload.mode === "cleanup") return { title: "Clean-up Hero", reason: "for making a safe clean-up plan" };
-  if (payload.topic === "Healthy living") return { title: "Healthy Living Padi", reason: "for learning healthy daily habits" };
-  return { title: "Community Builder", reason: "for planning something good for my community" };
+  const [title, reason] = BADGES[payload.topic || payload.mode];
+  return { title, reason };
 }
 
 async function drawBadge({ title, reason }, name) {
@@ -229,11 +249,6 @@ function showReward(badge) {
   return box;
 }
 
-function badgeText(meat, transport) {
-  const { name, points } = habitBadge(meat, transport);
-  return `Your badge: ${name} (${points} of 15 points for greener travel and less red meat)`;
-}
-
 function askUseful(id, badge) {
   const row = el("div", "", "useful");
   row.append(el("span", "Was this useful? Tap one to get your badge."));
@@ -274,15 +289,44 @@ async function send(form, payload, render) {
   }
 }
 
+$("habit").addEventListener("change", (event) => {
+  document.querySelectorAll("[data-habit]").forEach((set) => {
+    set.hidden = set.disabled = set.dataset.habit !== event.target.value;
+  });
+  request++;
+  output.replaceChildren();
+});
+$("habit").value = "food"; // Keeps the choice and the questions together after a refresh
+
+function mealPlan(meals) {
+  const list = el("div", "", "pack");
+  for (const m of meals) {
+    const box = el("div");
+    box.append(el("h3", m.day));
+    for (const [name, dish] of [["Breakfast", m.breakfast], ["Lunch", m.lunch], ["Dinner", m.dinner]]) {
+      if (dish) box.append(el("p", `${name}: ${dish}`));
+    }
+    list.append(box);
+  }
+  return list;
+}
+
 $("tips").addEventListener("submit", (event) => {
   event.preventDefault();
-  const redMeat = Number($("redMeat").value), transport = $("transport").value;
-  send(event.target, { mode: "tips", city: $("city").value, redMeat, transport, electricity: $("electricity").value },
-    (card, data) => card.append(el("h2", "Three things to try"), steps(data.tips), el("p", badgeText(redMeat, transport), "badge")));
-});
-
-$("place").addEventListener("change", (event) => {
-  $("danger").hidden = !["Factory or industrial area", "Gutter or drain", "Not sure"].includes(event.target.value);
+  const topic = $("habit").value;
+  const answers = {
+    food: { food: $("food").value, avoid: $("avoid").value },
+    transport: { transport: $("transport").value },
+    light: { power: $("power").value, electricity: $("electricity").value },
+  }[topic];
+  send(event.target, { mode: "tips", topic, city: $("city").value, ...answers }, (card, data) => {
+    card.append(el("h2", "Three things to try"), steps(data.tips));
+    const meals = (Array.isArray(data.meals) ? data.meals : []).filter((m) => m?.day);
+    if (meals.length) {
+      card.append(el("h3", "Healthy meal ideas for 3 days", "part"), mealPlan(meals),
+        el("p", "These are general ideas, not medical advice. If you have an allergy, a health condition or are pregnant, please ask a health worker.", "hint"));
+    }
+  });
 });
 
 function drawJpeg(image, size, quality) {
