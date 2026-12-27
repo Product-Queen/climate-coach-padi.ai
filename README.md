@@ -2,6 +2,21 @@
 
 A web app that gives practical climate tips based on daily habits, and safe action plans from a photo of waste, including gutters and industrial waste. It also has step-by-step guides for planting, beautifying streets, community clean-ups and healthy living. Built by Esther Onyinyechi Ugwu.
 
+## Features
+
+1. **Climate tips:** three tips based on your city, food, transport and electricity.
+2. **Badges:** points for greener travel and eating less red meat.
+3. **Waste photo check:** upload a photo and see what waste is visible.
+4. **Safe cleaning steps:** for everyday waste, gutters and small oil spills.
+5. **Danger warnings:** keep away from unknown chemicals, and who to report them to.
+6. **Tree planting guide**
+7. **Flower planting guide**
+8. **Street and road beautifying guide**
+9. **Community clean-up planner**
+10. **Everyday healthy living tips**
+
+Advice is written by AI and can be wrong. It is general guidance, not expert or medical advice.
+
 ## Put it online
 
 1. Create a Gemini API key at https://aistudio.google.com/apikey
