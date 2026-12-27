@@ -58,10 +58,22 @@ Give exactly 3 steps when there is waste.`,
   };
 }
 
-const TOPICS = ["Plant trees", "Plant flowers", "Beautify a street or road", "Organise a community clean-up", "Healthy living"];
+const PLANTING = `Safety comes first: only name plants from these lists, and never suggest oleander, yellow oleander, angel's trumpet, castor, dieffenbachia, lantana or any other poisonous plant.
+Trees native to West Africa: agbalumo (African star apple), African breadfruit (ukwa), bush mango (ogbono), Newbouldia (akoko or ogirisi).
+Good garden plants that are not native: hibiscus, ixora, mango, guava. Do not call these native or local species.
+Suggest smaller plants such as hibiscus or ixora for roadsides and small spaces. If the city is outside West Africa, do not use these lists. Advise asking a local nursery for native plants that are safe around children and animals.
+Cover spacing, watering and care. Keep trees away from power lines, drains and foundations.`;
+const STREETS = `Advise getting permission from the local council first (in Lagos, LASPARK handles parks and gardens), and staying clear of moving traffic. Include ideas beyond planting, such as painting kerbs, covered bins and clear signs.`;
+const TOPICS = {
+  "Plant trees": PLANTING,
+  "Plant flowers": PLANTING,
+  "Beautify a street or road": `${STREETS}\n${PLANTING}`,
+  "Organise a community clean-up": `Cover permission, gloves and closed shoes, bags, sorting for recycling, and agreeing in advance who will collect the waste (in Lagos, LAWMA). Nobody should touch chemicals, medical waste or needles, or enter drains.`,
+  "Healthy living": `Give general everyday habits only, such as varied local meals, clean water, movement, rest and hygiene. No diets, calorie or weight targets, supplements, or medical advice. Say that anyone with a health condition should ask a health worker.`,
+};
 
 function guideRequest(body) {
-  const topic = TOPICS.find((t) => t === body.topic);
+  const topic = Object.hasOwn(TOPICS, String(body.topic)) ? String(body.topic) : null;
   const city = text(body.city, 60);
   const details = text(body.details, 200) || "none";
   if (!topic || !city) return null;
@@ -73,10 +85,8 @@ function guideRequest(body) {
 - Extra details: ${details}
 
 Give practical, low-cost, beginner-friendly steps that suit this city's climate and seasons.
-- Planting: suggest suitable, preferably native, non-invasive plants. Cover spacing, watering and care. Keep trees away from power lines, drains and foundations.
-- Streets and roads: advise getting permission from the local council first (in Lagos, LASPARK handles parks and gardens), and staying clear of moving traffic.
-- Healthy living: give general everyday habits only, such as varied local meals, clean water, movement, rest and hygiene. No diets, calorie or weight targets, supplements, or medical advice. Say that anyone with a health condition should ask a health worker.
-Do not invent statistics, prices or phone numbers.
+${TOPICS[topic]}
+Do not invent statistics, prices or phone numbers. Stay on this topic only.
 Return only JSON: {"intro":"one encouraging sentence","need":["item"],"steps":[{"title":"short action","detail":"one or two sentences"}],"keep":"one tip for keeping it going"}
 Give 3 to 6 items and 4 or 5 steps.`,
     }],
