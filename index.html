@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Climate Coach Padi.ai</title>
+<meta name="description" content="Practical climate tips for your daily habits, and safe action plans from a photo of waste.">
+<style>
+:root{--ink:#10302f;--soft:#4a6462;--paper:#eef4f1;--card:#fff;--line:#c5d5cf;--sun:#f7c325;--deep:#0d5c57;--err:#9b2c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,header>div,footer{max-width:640px;margin:auto;padding:0 20px}
+header{background:var(--sun);padding:34px 0 30px;border-bottom:10px solid var(--ink)}
+h1{font-size:clamp(2.3rem,10vw,3.5rem);line-height:1;letter-spacing:-.04em;margin:0 0 12px;font-weight:800}
+header p{margin:0;max-width:34ch;font-size:1.1rem}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0 16px}
+button,input,select{font:inherit;color:inherit}
+.tabs button{background:none;border:2px solid var(--ink);border-radius:10px;padding:11px 8px;font-weight:650;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+form,.result{background:var(--card);border-radius:14px;padding:22px 20px}
+label{display:block;font-weight:650;margin:0 0 6px}
+.field{margin-bottom:18px}
+input,select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:9px;background:#fff;min-height:48px}
+.hint{color:var(--soft);font-size:.92rem;margin:6px 0 0}
+.go{width:100%;background:var(--deep);color:#fff;border:0;border-radius:10px;padding:14px;font-weight:700;min-height:50px;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+#preview{display:block;max-width:100%;max-height:300px;border-radius:9px;margin-top:12px}
+.result{margin-top:16px}
+.result h2{margin:0 0 12px;font-size:1.35rem;letter-spacing:-.02em}
+.result h3{margin:0;font-size:1.05rem}
+.result ol{margin:0;padding-left:1.3em}.result li{margin-bottom:14px}.result li p{margin:2px 0 0}
+.badge{background:var(--sun);border-radius:9px;padding:12px 14px;margin:18px 0 0}
+.error{color:var(--err);font-weight:600;margin:16px 0 0}
+footer{color:var(--soft);font-size:.92rem;padding-top:26px;padding-bottom:40px}
+a{color:var(--deep);font-weight:650}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Climate Coach Padi.ai</h1>
+  <p>Small, realistic changes for your daily life, safe ways to clean up waste, and ideas to make your community greener.</p>
+</div></header>
+<main>
+  <div class="tabs">
+    <button type="button" data-tab="tips" aria-pressed="true">My habits</button>
+    <button type="button" data-tab="cleanup" aria-pressed="false">Check waste</button>
+    <button type="button" data-tab="guide" aria-pressed="false">Do good</button>
+  </div>
+
+  <form id="tips">
+    <div class="field"><label for="city">Which city do you live in?</label>
+      <input id="city" maxlength="60" required placeholder="Lagos" autocomplete="address-level2"></div>
+    <div class="field"><label for="redMeat">How many times a week do you eat red meat?</label>
+      <input id="redMeat" type="number" inputmode="numeric" min="0" max="21" step="1" required aria-describedby="meatHint">
+      <p class="hint" id="meatHint">Beef, goat, lamb or pork. Enter 0 if you don't.</p></div>
+    <div class="field"><label for="transport">How do you usually get around?</label>
+      <select id="transport" required>
+        <option value="">Choose one</option><option>Car</option><option>Bus</option><option>Motorcycle or tricycle</option>
+        <option>Train</option><option>Bicycle</option><option>Walking</option><option>I mostly work from home</option>
+      </select></div>
+    <div class="field"><label for="electricity">Monthly electricity spend (optional)</label>
+      <input id="electricity" maxlength="40" placeholder="₦5,000"></div>
+    <button class="go">Get my tips</button>
+  </form>
+
+  <form id="cleanup" hidden>
+    <div class="field"><label for="place">What kind of place is it?</label>
+      <select id="place" required>
+        <option value="">Choose one</option><option>Street or neighbourhood</option><option>Gutter or drain</option>
+        <option>Beach, river or canal</option><option>Market</option><option>Factory or industrial area</option><option>Not sure</option>
+      </select>
+      <p class="hint" id="danger" hidden>Take the photo from a safe distance. Don't touch or enter anything until you've read the advice.</p></div>
+    <div class="field"><label for="placeCity">Which city is it in? (optional)</label>
+      <input id="placeCity" maxlength="60" placeholder="Lagos"></div>
+    <div class="field"><label for="photo">Add a photo of the place</label>
+      <input id="photo" type="file" accept="image/*" required aria-describedby="photoHint">
+      <p class="hint" id="photoHint">Please avoid photos that show people. Your photo is sent to Google's Gemini AI to be read. This app does not save it.</p>
+      <img id="preview" alt="Your chosen photo" hidden></div>
+    <button class="go">Get an action plan</button>
+  </form>
+
+  <form id="guide" hidden>
+    <div class="field"><label for="topic">What would you like to do?</label>
+      <select id="topic" required>
+        <option value="">Choose one</option><option>Plant trees</option><option>Plant flowers</option>
+        <option>Beautify a street or road</option><option>Organise a community clean-up</option><option>Healthy living</option>
+      </select></div>
+    <div class="field"><label for="guideCity">Which city are you in?</label>
+      <input id="guideCity" maxlength="60" required placeholder="Lagos"></div>
+    <div class="field"><label for="details">Anything we should know? (optional)</label>
+      <input id="details" maxlength="200" placeholder="Small space, 10 volunteers, little money"></div>
+    <button class="go">Show me how</button>
+  </form>
+
+  <div id="output" aria-live="polite"></div>
+</main>
+<footer>
+  <p id="feedback" hidden><a target="_blank" rel="noopener">Tell us what you think</a>. It takes one minute.</p>
+  <p>Advice is written by AI and can be wrong. Wear gloves when you clean. Never handle unknown chemicals or medical waste. Report them to your local authority.</p>
+  <p>Built by Esther Onyinyechi Ugwu.</p>
+</footer>
+<script>
+// Paste your Google Form link between the quotes to show a feedback link.
+const FEEDBACK_URL = "";
+
+const $ = (id) => document.getElementById(id);
+const output = $("output");
+let photoData = null, photoJob = 0, request = 0;
+
+if (FEEDBACK_URL) { $("feedback").hidden = false; $("feedback").querySelector("a").href = FEEDBACK_URL; }
+
+function el(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+function showError(message) { output.replaceChildren(el("p", message, "error")); }
+
+document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => {
+  request++;
+  document.querySelectorAll("[data-tab]").forEach((b) => {
+    b.setAttribute("aria-pressed", b === button);
+    $(b.dataset.tab).hidden = b !== button;
+  });
+  output.replaceChildren();
+}));
+
+function steps(items) {
+  const list = el("ol");
+  for (const item of items) {
+    const row = el("li");
+    row.append(el("h3", item.title), el("p", item.detail));
+    list.append(row);
+  }
+  return list;
+}
+
+// Points encourage greener habits. They do not measure CO2.
+function badge(meat, transport) {
+  const green = ["Bus", "Train", "Bicycle", "Walking"].includes(transport);
+  const points = (green ? 10 : 0) + (meat < 2 ? 5 : 0);
+  const name = points >= 15 ? "Eco Champion" : points >= 10 ? "Eco Enthusiast" : "Eco Explorer";
+  return `Your badge: ${name} (${points} of 15 points for greener travel and less red meat)`;
+}
+
+async function send(form, payload, render) {
+  const id = ++request, button = form.querySelector(".go"), label = button.textContent;
+  button.disabled = true; button.textContent = "Thinking…"; output.replaceChildren();
+  try {
+    const response = await fetch("/api/coach", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (id !== request) return;
+    if (!response.ok) return showError(data.error || "Something went wrong. Please try again.");
+    const card = el("section", "", "result");
+    render(card, data);
+    output.replaceChildren(card);
+    card.scrollIntoView({ block: "start" });
+  } catch {
+    if (id === request) showError("We couldn't reach the coach. Check your connection and try again.");
+  } finally {
+    button.disabled = false; button.textContent = label;
+  }
+}
+
+$("tips").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const redMeat = Number($("redMeat").value), transport = $("transport").value;
+  send(event.target, { mode: "tips", city: $("city").value, redMeat, transport, electricity: $("electricity").value },
+    (card, data) => card.append(el("h2", "Three things to try"), steps(data.tips), el("p", badge(redMeat, transport), "badge")));
+});
+
+$("place").addEventListener("change", (event) => {
+  $("danger").hidden = !["Factory or industrial area", "Gutter or drain", "Not sure"].includes(event.target.value);
+});
+
+$("photo").addEventListener("change", async (event) => {
+  const job = ++photoJob, file = event.target.files[0];
+  photoData = null; $("preview").hidden = true; output.replaceChildren();
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = el("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const jpeg = canvas.toDataURL("image/jpeg", 0.82);
+    if (job !== photoJob) return;
+    photoData = jpeg.split(",")[1];
+    $("preview").src = jpeg; $("preview").hidden = false;
+  } catch {
+    if (job === photoJob) showError("That photo couldn't be opened. Try a JPG or PNG.");
+  } finally { URL.revokeObjectURL(url); }
+});
+
+$("cleanup").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!photoData) return showError("Your photo isn't ready yet. Wait a moment, or choose another one.");
+  send(event.target, { mode: "cleanup", image: photoData, place: $("place").value, city: $("placeCity").value }, (card, data) => {
+    card.append(el("h2", data.steps.length ? "Your action plan" : "No waste spotted"), el("p", data.seen));
+    if (data.safety) card.append(el("p", "Stay safe: " + data.safety));
+    if (data.steps.length) card.append(steps(data.steps));
+    if (data.prevent) card.append(el("p", "Keep it clean: " + data.prevent, "badge"));
+  });
+});
+
+$("guide").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const topic = $("topic").value;
+  send(event.target, { mode: "guide", topic, city: $("guideCity").value, details: $("details").value }, (card, data) => {
+    card.append(el("h2", topic), el("p", data.intro));
+    if (data.need.length) card.append(el("p", "What helps: " + data.need.join(", ")));
+    card.append(steps(data.steps));
+    if (data.keep) card.append(el("p", "Keep it going: " + data.keep, "badge"));
+  });
+});
+</script>
+</body>
+</html>
