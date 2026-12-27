@@ -2,7 +2,7 @@
 export const config = { maxDuration: 60 };
 
 // Tried in order, so the app keeps working if one model is retired.
-const MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash"];
+const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-3.6-flash"];
 const MAX_IMAGE_CHARS = 3_000_000;
 
 const text = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -86,7 +86,10 @@ Give 3 to 6 items and 4 or 5 steps.`,
 }
 
 async function askGemini({ parts, valid }, key) {
+  const deadline = Date.now() + 54_000; // Finish before the 60-second limit above.
   for (const model of MODELS) {
+    const timeLeft = deadline - Date.now();
+    if (timeLeft < 3_000) break;
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -97,7 +100,7 @@ async function askGemini({ parts, valid }, key) {
             contents: [{ role: "user", parts }],
             generationConfig: { responseMimeType: "application/json" },
           }),
-          signal: AbortSignal.timeout(18_000),
+          signal: AbortSignal.timeout(Math.min(25_000, timeLeft)),
         },
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${(await response.text()).slice(0, 300)}`);
