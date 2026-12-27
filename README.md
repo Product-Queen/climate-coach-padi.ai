@@ -6,7 +6,7 @@ A web app that gives practical climate tips based on daily habits, and safe acti
 
 1. **Climate tips:** three tips based on your city, food, transport and electricity.
 2. **Badges:** points for greener travel and eating less red meat.
-3. **Waste photo check:** upload a photo and see what waste is visible.
+3. **Waste photo check:** upload up to 20 photos and see what waste is visible.
 4. **Safe cleaning steps:** for everyday waste, gutters and small oil spills.
 5. **Danger warnings:** keep away from unknown chemicals, and who to report them to.
 6. **Tree planting guide**
@@ -26,6 +26,17 @@ Advice is written by AI and can be wrong. It is general guidance, not expert or 
 5. Click **Deploy**.
 
 Never put the key in a file on GitHub. If you add or change it in Vercel later, redeploy.
+
+## See how people use it
+
+The app can save each request, the advice given and a Yes/No rating to a Google Sheet. Photos are never saved.
+
+1. Open https://script.google.com, start a new project and paste in `google-sheet-script.gs`.
+2. Run `setup` once. It creates the sheet and prints its link.
+3. Choose **Deploy → New deployment → Web app**. Execute as **Me**, access **Anyone**.
+4. In Vercel, add the web app link as `SHEET_URL`, then redeploy.
+
+Keep that link private, because anyone who has it can add rows.
 
 ## Collect feedback
 

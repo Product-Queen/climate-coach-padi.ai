@@ -34,11 +34,17 @@ input,select{width:100%;padding:12px;border:1.5px solid var(--line);border-radiu
 .go{width:100%;background:var(--deep);color:#fff;border:0;border-radius:10px;padding:14px;font-weight:700;min-height:50px;cursor:pointer}
 .go:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid var(--deep);outline-offset:2px}
-#preview{display:block;max-width:100%;max-height:300px;border-radius:9px;margin-top:12px}
+#previews{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+#previews:empty{display:none}
+#previews div{position:relative}
+#previews img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+#previews button{position:absolute;top:0;right:0;width:36px;height:36px;border:0;border-radius:9px;background:var(--ink);color:#fff;font-size:1.2rem;line-height:1;cursor:pointer}
+.useful{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px}
+.useful button{background:#fff;border:2px solid var(--ink);border-radius:9px;padding:8px 18px;font-weight:650;min-height:44px;cursor:pointer}
 .result{margin-top:16px}
 .result h2{margin:0 0 12px;font-size:1.35rem;letter-spacing:-.02em}
 .result h3{margin:0;font-size:1.05rem}
-.result ol{margin:0;padding-left:1.3em}.result li{margin-bottom:14px}.result li p{margin:2px 0 0}
+.result ul{margin:6px 0 0;padding-left:1.2em}.result ul li{margin:0}.badge+h3{margin-top:18px}.result ol{margin:0;padding-left:1.3em}.result li{margin-bottom:14px}.result li p{margin:2px 0 0}
 .badge{background:var(--sun);border-radius:9px;padding:12px 14px;margin:18px 0 0}
 .error{color:var(--err);font-weight:600;margin:16px 0 0}
 footer{color:var(--soft);font-size:.92rem;padding-top:26px;padding-bottom:40px}
@@ -84,10 +90,11 @@ a{color:var(--deep);font-weight:650}
       <p class="hint" id="danger" hidden>Take the photo from a safe distance. Don't touch or enter anything until you've read the advice.</p></div>
     <div class="field"><label for="placeCity">Which city is it in? (optional)</label>
       <input id="placeCity" maxlength="60" placeholder="Lagos"></div>
-    <div class="field"><label for="photo">Add a photo of the place</label>
-      <input id="photo" type="file" accept="image/*" required aria-describedby="photoHint">
-      <p class="hint" id="photoHint">Please avoid photos that show people. Your photo is sent to Google's Gemini AI to be read. This app does not save it.</p>
-      <img id="preview" alt="Your chosen photo" hidden></div>
+    <div class="field"><label for="photo">Add photos of the place (up to 20)</label>
+      <input id="photo" type="file" accept="image/*" multiple aria-describedby="photoHint">
+      <p class="hint" id="photoHint">Please avoid photos that show people. Your photos are sent to Google's Gemini AI to be read. This app does not save them.</p>
+      <p class="hint" id="count" aria-live="polite"></p>
+      <div id="previews"></div></div>
     <button class="go">Get an action plan</button>
   </form>
 
@@ -104,6 +111,8 @@ a{color:var(--deep);font-weight:650}
     <button class="go">Show me how</button>
   </form>
 
+  <p class="hint">We save your answers and the advice you get, but not your photos, to improve this app. Please don't type names or private details.</p>
+
   <div id="output" aria-live="polite"></div>
 </main>
 <footer>
@@ -117,7 +126,8 @@ const FEEDBACK_URL = "";
 
 const $ = (id) => document.getElementById(id);
 const output = $("output");
-let photoData = null, photoJob = 0, request = 0;
+const MAX_PHOTOS = 20;
+let photos = [], loading = 0, request = 0;
 
 if (FEEDBACK_URL) { $("feedback").hidden = false; $("feedback").querySelector("a").href = FEEDBACK_URL; }
 
@@ -156,6 +166,24 @@ function badge(meat, transport) {
   return `Your badge: ${name} (${points} of 15 points for greener travel and less red meat)`;
 }
 
+function askUseful(id) {
+  const row = el("div", "", "useful");
+  row.append(el("span", "Was this useful?"));
+  for (const useful of ["Yes", "No"]) {
+    const button = el("button", useful);
+    button.type = "button";
+    button.addEventListener("click", () => {
+      row.replaceChildren(el("span", "Thank you for your feedback!"));
+      fetch("/api/coach", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "feedback", id, useful }),
+      }).catch(() => {});
+    });
+    row.append(button);
+  }
+  return row;
+}
+
 async function send(form, payload, render) {
   const id = ++request, button = form.querySelector(".go"), label = button.textContent;
   button.disabled = true; button.textContent = "Thinking…"; output.replaceChildren();
@@ -168,6 +196,7 @@ async function send(form, payload, render) {
     if (!response.ok) return showError(data.error || "Something went wrong. Please try again.");
     const card = el("section", "", "result");
     render(card, data);
+    card.append(askUseful(data.id));
     output.replaceChildren(card);
     card.scrollIntoView({ block: "start" });
   } catch {
@@ -188,37 +217,96 @@ $("place").addEventListener("change", (event) => {
   $("danger").hidden = !["Factory or industrial area", "Gutter or drain", "Not sure"].includes(event.target.value);
 });
 
+function drawJpeg(image, size, quality) {
+  const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = el("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
+async function loadImage(url) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+function showPhotos(message) {
+  $("count").textContent = message || (photos.length ? `${photos.length} of ${MAX_PHOTOS} photos added` : "");
+  $("previews").replaceChildren(...photos.map((photo, i) => {
+    const box = el("div"), image = el("img"), remove = el("button", "×");
+    image.src = photo; image.alt = `Photo ${i + 1}`;
+    remove.type = "button"; remove.setAttribute("aria-label", `Remove photo ${i + 1}`);
+    remove.addEventListener("click", () => { photos = photos.filter((p) => p !== photo); showPhotos(); });
+    box.append(image, remove);
+    return box;
+  }));
+}
+
 $("photo").addEventListener("change", async (event) => {
-  const job = ++photoJob, file = event.target.files[0];
-  photoData = null; $("preview").hidden = true; output.replaceChildren();
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = el("canvas");
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-    const jpeg = canvas.toDataURL("image/jpeg", 0.82);
-    if (job !== photoJob) return;
-    photoData = jpeg.split(",")[1];
-    $("preview").src = jpeg; $("preview").hidden = false;
-  } catch {
-    if (job === photoJob) showError("That photo couldn't be opened. Try a JPG or PNG.");
-  } finally { URL.revokeObjectURL(url); }
+  const files = [...event.target.files];
+  event.target.value = ""; // Lets people add more photos, or the same one again
+  if (!files.length) return;
+  output.replaceChildren();
+  loading++;
+  let failed = 0, extra = 0;
+  $("count").textContent = "Adding your photos…";
+  for (const file of files) {
+    if (photos.length >= MAX_PHOTOS) { extra++; continue; }
+    const url = URL.createObjectURL(file);
+    try {
+      const jpeg = drawJpeg(await loadImage(url), 1024, 0.82);
+      if (photos.length < MAX_PHOTOS && !photos.includes(jpeg)) photos.push(jpeg);
+    } catch { failed++; } finally { URL.revokeObjectURL(url); }
+  }
+  loading--;
+  const notes = [`${photos.length} of ${MAX_PHOTOS} photos added.`];
+  if (extra) notes.push(`${extra} left out, because the limit is ${MAX_PHOTOS}.`);
+  if (failed) notes.push(`${failed} couldn't be opened. Try JPG or PNG.`);
+  showPhotos(notes.join(" "));
 });
 
-$("cleanup").addEventListener("submit", (event) => {
+// Shrinks the photos so that all of them fit in one request.
+async function packPhotos() {
+  const budget = Math.min(900_000, Math.floor(3_600_000 / photos.length));
+  const packed = [];
+  for (const photo of photos) {
+    let data = photo;
+    if (data.length > budget) {
+      const image = await loadImage(photo);
+      for (const size of [1024, 896, 768, 640, 512, 384]) {
+        data = drawJpeg(image, size, 0.7);
+        if (data.length <= budget) break;
+      }
+    }
+    packed.push(data.split(",")[1]);
+  }
+  return packed;
+}
+
+$("cleanup").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!photoData) return showError("Your photo isn't ready yet. Wait a moment, or choose another one.");
-  send(event.target, { mode: "cleanup", image: photoData, place: $("place").value, city: $("placeCity").value }, (card, data) => {
+  const form = event.target;
+  if (loading) return showError("Your photos are still being added. Please wait a moment.");
+  if (!photos.length) return showError("Please add at least one photo.");
+  const count = photos.length;
+  form.querySelector(".go").disabled = true;
+  let images;
+  try { images = await packPhotos(); } catch { return showError("Your photos couldn't be prepared. Please add them again."); }
+  finally { form.querySelector(".go").disabled = false; }
+  send(form, { mode: "cleanup", images, place: $("place").value, city: $("placeCity").value }, (card, data) => {
     card.append(el("h2", data.steps.length ? "Your action plan" : "No waste spotted"), el("p", data.seen));
     if (data.safety) card.append(el("p", "Stay safe: " + data.safety));
     if (data.steps.length) card.append(steps(data.steps));
     if (data.prevent) card.append(el("p", "Keep it clean: " + data.prevent, "badge"));
+    if (count > 1 && Array.isArray(data.photos)) {
+      card.append(el("h3", "What each photo shows"));
+      const list = el("ul");
+      for (const p of data.photos) if (p?.note) list.append(el("li", `Photo ${p.number}: ${p.note}`));
+      card.append(list);
+    }
   });
 });
 
