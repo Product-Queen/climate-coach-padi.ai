@@ -2,7 +2,7 @@
 export const config = { maxDuration: 60 };
 
 // Tried in order, so the app keeps working if one model is retired.
-const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-3.6-flash"];
+const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash"];
 const MAX_IMAGE_CHARS = 3_000_000;
 
 const text = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
