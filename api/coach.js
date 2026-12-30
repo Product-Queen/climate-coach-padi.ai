@@ -201,7 +201,7 @@ function sheetRow(id, body, result) {
   };
 }
 
-async function askGemini({ parts, valid, timeout = 25_000 }, key) {
+async function askGemini({ parts, valid, timeout = 12_000 }, key) {
   const deadline = Date.now() + 45_000; // Leaves time to save the row before the 60-second limit.
   for (const model of MODELS) {
     const timeLeft = deadline - Date.now();
