@@ -10,7 +10,7 @@ const text = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().sli
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 
 const TRAVEL = {
-  Bus: "They already use the bus, which is a green choice. Say so once, briefly. Never suggest carpooling, sharing cars or ride-hailing, because that is not greener. Do not tell them to take the bus or BRT as if it were new. Give fresh ideas instead, such as walking or cycling the short part of the trip where it is safe, travelling outside rush hour, combining errands, carrying a refillable water bottle, or taking a ferry or train where this city has one.",
+  Bus: "They already use the bus, which is a green choice, so do not use a tip to say so. Never suggest carpooling, sharing cars or ride-hailing, because that is not greener. Do not tell them to take the bus or BRT as if it were new. Give fresh ideas instead, such as walking or cycling the short part of the trip where it is safe, travelling outside rush hour, combining errands, carrying a refillable water bottle, or taking a ferry or train where this city has one.",
   Car: "One tip must be to swap one or two car trips a week for public transport that this city really has, such as a bus, BRT, train or ferry. Sharing the car, combining trips and good tyre pressure are also fine.",
 };
 const CARPOOL = /car[\s-]?pool|car[\s-]?shar|ride[\s-]?(shar|hail)|shar(e|ed|ing)\s+(a\s+|your\s+)?(car|ride|taxi)/i;
@@ -62,7 +62,7 @@ function tipsRequest(body) {
 - City: ${city}
 ${habit.facts}
 
-Suggest exactly 3 practical changes that suit this city and budget. If a habit is already green, acknowledge it and build on it.
+Suggest exactly 3 practical changes that suit this city and budget. Every tip must be a new action the person can take, and its title must name that action. Praise is not a tip. If a habit is already green, you may say so in a few words inside one tip.
 ${habit.rules}
 Be hopeful and non-judgmental, in plain English. Do not invent statistics, prices or CO2 figures. Stay on this topic only.
 Return only JSON: {"tips":[{"title":"short action","detail":"one or two sentences"}]${habit.shape}}`,
