@@ -1,8 +1,9 @@
 // Runs on the server, so visitors never see the Gemini API key.
 export const config = { maxDuration: 60 };
 
-// Tried in order, so the app keeps working if one model is retired.
-const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash"];
+// Tried in order, so the app keeps working if one model is busy or retired.
+// The first is the fastest, so it gets a second try. The others are slower and need longer.
+const MODELS = ["gemini-flash-lite-latest", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash"];
 const MAX_PHOTOS = 20;
 const MAX_IMAGE_CHARS = 4_000_000; // All photos together
 
@@ -201,7 +202,7 @@ function sheetRow(id, body, result) {
   };
 }
 
-async function askGemini({ parts, valid, timeout = 12_000 }, key) {
+async function askGemini({ parts, valid, timeout = 10_000 }, key) {
   const deadline = Date.now() + 45_000; // Leaves time to save the row before the 60-second limit.
   for (const model of MODELS) {
     const timeLeft = deadline - Date.now();
@@ -216,7 +217,7 @@ async function askGemini({ parts, valid, timeout = 12_000 }, key) {
             contents: [{ role: "user", parts }],
             generationConfig: { responseMimeType: "application/json" },
           }),
-          signal: AbortSignal.timeout(Math.min(timeout, timeLeft)),
+          signal: AbortSignal.timeout(Math.min(model.includes("lite") ? timeout : 30_000, timeLeft)),
         },
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${(await response.text()).slice(0, 300)}`);
@@ -228,6 +229,7 @@ async function askGemini({ parts, valid, timeout = 12_000 }, key) {
       return result;
     } catch (error) {
       console.error(`${model}: ${error.message}`); // Visible in Vercel → Logs
+      await new Promise((done) => setTimeout(done, 700));
     }
   }
   return null;
