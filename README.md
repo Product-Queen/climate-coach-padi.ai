@@ -29,7 +29,7 @@ Never put the key in a file on GitHub. If you add or change it in Vercel later, 
 
 ## See how people use it
 
-The app can save each request, the advice given and a Yes/No rating to a Google Sheet. Photos are never saved.
+The app can save each request and the advice given to a Google Sheet. The same row also holds the Yes/No rating, comment, first-time answer, random tester ID, and whether the person tapped "I did it!" or added an after photo. Photos are never saved.
 
 1. Open https://script.google.com, start a new project and paste in `google-sheet-script.gs`.
 2. Run `setup` once. It creates the sheet and prints its link.

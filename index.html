@@ -23,14 +23,14 @@ header{background:var(--sun);padding:34px 0 30px;border-bottom:10px solid var(--
 h1{font-size:clamp(2.3rem,10vw,3.5rem);line-height:1;letter-spacing:-.04em;margin:0 0 12px;font-weight:800}
 header p{margin:0;max-width:34ch;font-size:1.1rem}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0 16px}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 .tabs button{background:none;border:2px solid var(--ink);border-radius:10px;padding:11px 8px;font-weight:650;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 form,.result{background:var(--card);border-radius:14px;padding:22px 20px}
 label{display:block;font-weight:650;margin:0 0 6px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 .field{margin-bottom:18px}
-input,select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:9px;background:#fff;min-height:48px}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:9px;background:#fff;min-height:48px}
 .hint{color:var(--soft);font-size:.92rem;margin:6px 0 0}
 .go{width:100%;background:var(--deep);color:#fff;border:0;border-radius:10px;padding:14px;font-weight:700;min-height:50px;cursor:pointer}
 .go:disabled{opacity:.6;cursor:wait}
@@ -49,8 +49,15 @@ input,select{width:100%;padding:12px;border:1.5px solid var(--line);border-radiu
 .reward{margin-top:18px}
 .reward img{display:block;width:100%;max-width:360px;border-radius:14px;margin:12px 0}
 .reward .go{max-width:360px;margin-top:12px}
-.useful{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px}
-.useful button{background:#fff;border:2px solid var(--ink);border-radius:9px;padding:8px 18px;font-weight:650;min-height:44px;cursor:pointer}
+.after{border-top:2px solid var(--line);margin-top:24px;padding-top:20px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.choices button{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:12px;font-size:1.25rem;font-weight:750;min-height:64px;cursor:pointer}
+.choices button[aria-pressed=true]{background:var(--ink);color:#fff}
+textarea{display:block;min-height:96px;resize:vertical;margin-bottom:12px}
+.did{background:var(--sun);color:var(--ink);font-size:1.2rem;min-height:60px}
+.photo{display:block;width:100%;max-width:220px;border-radius:12px;margin-top:12px}
+.choices+.hint{margin-bottom:18px}
+.error.near{margin:6px 0 0}
 .result{margin-top:16px}
 .result h2{margin:0 0 12px;font-size:1.35rem;letter-spacing:-.02em}
 .result h3{margin:0;font-size:1.05rem}
@@ -98,12 +105,17 @@ a{color:var(--deep);font-weight:650}
     </fieldset>
     <fieldset data-habit="light" hidden disabled>
       <div class="field"><label for="power">Where does your light mostly come from?</label>
-        <select id="power" required>
+        <select id="power">
           <option value="">Choose one</option><option>Public electricity</option><option>Generator</option>
           <option>Both public electricity and generator</option><option>Solar or inverter</option>
         </select></div>
-      <div class="field"><label for="electricity">Monthly spend on light (optional)</label>
-        <input id="electricity" maxlength="40" placeholder="₦5,000"></div>
+      <div class="field"><label for="electricity">How much do you spend on light, in naira (₦)?</label>
+        <input id="electricity" maxlength="12" inputmode="numeric" autocomplete="off" placeholder="5000" aria-describedby="electricityHint">
+        <p class="hint" id="electricityHint">Numbers only. Add fuel if you use a generator. Type 0 if you pay nothing.</p></div>
+      <div class="field"><label for="period">Is this weekly or monthly?</label>
+        <select id="period"><option value="">Choose one</option><option>Weekly</option><option>Monthly</option></select></div>
+      <div class="field"><label for="people">How many people live in your home?</label>
+        <input id="people" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="4"></div>
     </fieldset>
     <button class="go">Get my tips</button>
   </form>
@@ -138,7 +150,7 @@ a{color:var(--deep);font-weight:650}
     <button class="go">Show me how</button>
   </form>
 
-  <p class="hint">We save your answers and the advice you get, but not your photos, to improve this app. Google's AI reads what you send, and Google may use it to improve its products. Please don't send names, faces or private details.</p>
+  <p class="hint">To improve this app, we save your answers, your comments and the advice you get, with a random tester number. We don't save your photos. Google's AI reads your questions and the photos you send for advice, and Google may use them to improve its products. Please don't send names, faces or private details.</p>
 
   <div id="output" aria-live="polite"></div>
 </main>
@@ -186,15 +198,15 @@ function steps(items) {
 }
 
 const BADGES = {
-  food: ["Green Plate Hero", "for learning to eat greener"],
-  transport: ["Green Travel Hero", "for learning to travel greener"],
-  light: ["Power Saver Hero", "for learning to save power at home"],
-  cleanup: ["Clean-up Hero", "for making a safe clean-up plan"],
-  "Plant trees": ["Eco-friendly Hero", "for learning to plant trees"],
-  "Plant flowers": ["Eco-friendly Hero", "for learning to plant flowers"],
-  "Beautify a street or road": ["Street Hero", "for planning a more beautiful street"],
-  "Organise a community clean-up": ["Community Hero", "for planning a community clean-up"],
-  "Healthy living": ["Healthy Living Hero", "for learning healthy daily habits"],
+  food: ["Green Plate Hero", "for eating greener"],
+  transport: ["Green Travel Hero", "for travelling greener"],
+  light: ["Power Saver Hero", "for saving power at home"],
+  cleanup: ["Clean-up Hero", "for taking care of a dirty place"],
+  "Plant trees": ["Eco-friendly Hero", "for planting trees"],
+  "Plant flowers": ["Eco-friendly Hero", "for planting flowers"],
+  "Beautify a street or road": ["Street Hero", "for making a street more beautiful"],
+  "Organise a community clean-up": ["Community Hero", "for organising a community clean-up"],
+  "Healthy living": ["Healthy Living Hero", "for building healthy daily habits"],
 };
 
 function badgeFor(payload) {
@@ -243,43 +255,150 @@ function showReward(badge) {
     link.href = url; link.download = file.name; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   });
-  box.append(el("h3", "Thank you! You earned a badge", "part"), image, label, input,
+  box.append(el("h3", "You earned a badge", "part"), image, label, input,
     el("p", "Your name stays on your phone. We don't save it.", "hint"), save);
   draw();
   return box;
 }
 
-function askUseful(id, badge) {
-  const row = el("div", "", "useful");
-  row.append(el("span", "Was this useful? Tap one to get your badge."));
-  for (const useful of ["Yes", "No"]) {
-    const button = el("button", useful);
+// Remembers the tester on this phone. No name or phone number is asked for.
+const memory = {};
+function recall(key) { try { return localStorage.getItem(key) || memory[key]; } catch { return memory[key]; } }
+function remember(key, value) { memory[key] = value; try { localStorage.setItem(key, value); } catch {} }
+
+function testerId() {
+  let id = recall("padiTester");
+  if (!/^T-[A-Z2-9]{8}$/.test(id || "")) {
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    id = "T-" + [...crypto.getRandomValues(new Uint8Array(8))].map((n) => letters[n % 32]).join("");
+    remember("padiTester", id);
+  }
+  return id;
+}
+
+function yesNo(onPick, icons = ["👍 ", "👎 "]) {
+  const row = el("div", "", "choices");
+  for (const [i, value] of ["Yes", "No"].entries()) {
+    const button = el("button", icons[i] + value);
     button.type = "button";
+    button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => {
-      row.replaceWith(showReward(badge));
-      fetch("/api/coach", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "feedback", id, useful }),
-      }).catch(() => {});
+      for (const b of row.children) b.setAttribute("aria-pressed", b === button);
+      onPick(value);
     });
     row.append(button);
   }
   return row;
 }
 
+// Asked once, before the first advice.
+function askFirstTime() {
+  if (["Yes", "No"].includes(recall("padiFirstTime"))) return Promise.resolve();
+  return new Promise((done) => {
+    const card = el("section", "", "result");
+    card.append(el("h2", "Is this your first time using Climate Coach?"),
+      yesNo((value) => { remember("padiFirstTime", value); done(); }, ["", ""]));
+    output.replaceChildren(card);
+    card.scrollIntoView({ block: "center" });
+  });
+}
+
+// Adds to the same row in the sheet, one change at a time.
+let queue = Promise.resolve();
+function update(id, change) {
+  const post = async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch("/api/coach", {
+          method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+          body: JSON.stringify({ mode: "feedback", id, ...change }),
+        });
+        if (response.ok) return true;
+      } catch {}
+    }
+    return false;
+  };
+  queue = queue.then(post);
+  return queue;
+}
+
+function askUseful(id) {
+  const box = el("div", "", "after"), note = el("p", "", "hint");
+  note.setAttribute("role", "status");
+  let latest = 0;
+  const row = yesNo(async (useful) => {
+    const job = ++latest;
+    note.textContent = "Saving…";
+    const saved = await update(id, { useful });
+    if (job === latest) note.textContent = saved ? "Thank you!" : "That didn't save. Please tap again.";
+  });
+
+  const form = el("div"), label = el("label", "What did you like or not like? (optional)"), input = el("textarea");
+  const button = el("button", "Send", "go"), status = el("p", "", "hint");
+  input.id = label.htmlFor = "comment"; input.maxLength = 500; button.type = "button";
+  status.setAttribute("role", "status");
+  button.addEventListener("click", async () => {
+    const comment = input.value.trim();
+    if (!comment) { status.textContent = "Please type something first."; return input.focus(); }
+    button.disabled = true; button.textContent = "Sending…"; status.textContent = "";
+    if (await update(id, { comment })) return form.replaceChildren(el("p", "Thank you! Your comment was sent."));
+    button.disabled = false; button.textContent = "Send";
+    status.textContent = "Your comment didn't send. Please try again.";
+  });
+  form.append(label, input, button, status);
+  box.append(el("h3", "Was this useful?"), row, note, form);
+  return box;
+}
+
+function askDidIt(id, badge) {
+  const box = el("div", "", "after"), button = el("button", "I did it!", "go did");
+  button.type = "button";
+  button.addEventListener("click", () => {
+    update(id, { didIt: "Yes" });
+    const label = el("label", "Add an after photo (optional)"), input = el("input"), status = el("p", "", "hint");
+    const image = el("img", "", "photo");
+    input.type = "file"; input.accept = "image/*"; input.id = label.htmlFor = "afterPhoto";
+    status.setAttribute("role", "status");
+    image.alt = "Your after photo"; image.hidden = true;
+    image.addEventListener("error", () => { image.hidden = true; });
+    let sent = false;
+    // The photo is only shown on this phone. It is never uploaded.
+    input.addEventListener("change", async () => {
+      const file = input.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) { status.textContent = "Please choose a photo."; return; }
+      URL.revokeObjectURL(image.src);
+      image.src = URL.createObjectURL(file); image.hidden = false;
+      status.textContent = "Lovely! Your photo stays on your phone.";
+      if (!sent) { sent = true; sent = await update(id, { afterPhoto: "Yes" }); }
+    });
+    const title = el("h2", "Well done, Padi!");
+    title.tabIndex = -1;
+    box.replaceChildren(title, label, input,
+      el("p", "Please don't include people's faces. We don't save your photo. We only note that you added one.", "hint"),
+      image, status, showReward(badge));
+    title.focus();
+  });
+  box.append(el("h3", "Have you tried it?"), el("p", "Tap the button to get your badge."), button);
+  return box;
+}
+
 async function send(form, payload, render) {
   const id = ++request, button = form.querySelector(".go"), label = button.textContent;
+  await askFirstTime();
+  if (id !== request) return;
   button.disabled = true; button.textContent = "Thinking…"; output.replaceChildren();
   try {
     const response = await fetch("/api/coach", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, tester: testerId(), firstTime: recall("padiFirstTime") }),
     });
     const data = await response.json().catch(() => ({}));
     if (id !== request) return;
     if (!response.ok) return showError(data.error || "Something went wrong. Please try again.");
     const card = el("section", "", "result");
     render(card, data);
-    card.append(askUseful(data.id, badgeFor(payload)));
+    card.append(askUseful(data.id));
+    if ((data.tips ?? data.steps).length) card.append(askDidIt(data.id, badgeFor(payload)));
     output.replaceChildren(card);
     card.scrollIntoView({ block: "start" });
   } catch {
@@ -311,13 +430,32 @@ function mealPlan(meals) {
   return list;
 }
 
+// Numbers only. Commas are fine, so 5,000 and 5000 both work.
+const digits = (id) => $(id).value.replace(/[,\s]/g, "");
+
+function checkLight() {
+  document.querySelectorAll(".near").forEach((note) => note.remove());
+  const problems = [
+    ["power", !$("power").value && "Please choose where your light comes from."],
+    ["electricity", !digits("electricity") ? "Please tell us how much you spend. An estimate is fine."
+      : !/^\d{1,9}$/.test(digits("electricity")) && "Please type numbers only, like 5000."],
+    ["period", !$("period").value && "Please choose weekly or monthly."],
+    ["people", !digits("people") ? "Please tell us how many people live in your home."
+      : !(/^\d{1,3}$/.test(digits("people")) && Number(digits("people")) >= 1) && "Please type a number from 1, like 4."],
+  ].filter(([, message]) => message);
+  for (const [id, message] of problems) $(id).parentElement.append(el("p", message, "error near"));
+  if (problems.length) $(problems[0][0]).focus();
+  return !problems.length;
+}
+
 $("tips").addEventListener("submit", (event) => {
   event.preventDefault();
   const topic = $("habit").value;
+  if (topic === "light" && !checkLight()) return;
   const answers = {
     food: { food: $("food").value, avoid: $("avoid").value },
     transport: { transport: $("transport").value },
-    light: { power: $("power").value, electricity: $("electricity").value },
+    light: { power: $("power").value, electricity: digits("electricity"), period: $("period").value, people: digits("people") },
   }[topic];
   send(event.target, { mode: "tips", topic, city: $("city").value, ...answers }, (card, data) => {
     card.append(el("h2", "Three things to try"), steps(data.tips));

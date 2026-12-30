@@ -9,6 +9,12 @@ const MAX_IMAGE_CHARS = 4_000_000; // All photos together
 const text = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 
+const TRAVEL = {
+  Bus: "They already use the bus, which is a green choice. Say so once, briefly. Never suggest carpooling, sharing cars or ride-hailing, because that is not greener. Do not tell them to take the bus or BRT as if it were new. Give fresh ideas instead, such as walking or cycling the short part of the trip where it is safe, travelling outside rush hour, combining errands, carrying a refillable water bottle, or taking a ferry or train where this city has one.",
+  Car: "One tip must be to swap one or two car trips a week for public transport that this city really has, such as a bus, BRT, train or ferry. Sharing the car, combining trips and good tyre pressure are also fine.",
+};
+const CARPOOL = /car[\s-]?pool|car[\s-]?shar|ride[\s-]?(shar|hail)|shar(e|ed|ing)\s+(a\s+|your\s+)?(car|ride|taxi)/i;
+
 const HABITS = {
   food: (body) => {
     const meals = text(body.food, 200);
@@ -16,6 +22,7 @@ const HABITS = {
       facts: `- Usually eats: ${meals}\n- Foods to leave out: ${text(body.avoid, 100) || "none given"}`,
       rules: `Give tips on food that is kind to the planet, such as more beans, vegetables, local and seasonal food, and wasting less.
 Then suggest a simple, balanced 3-day meal plan using affordable food that is common in this city, close to what they already eat. Include vegetables, beans, fish, eggs or other protein, and fruit across the days.
+In Nigeria, pumpkin leaves and ugu are the same vegetable, so just say "ugu".
 Never include any food they asked to leave out, or a dish normally made with it.
 These are general ideas only. No calories, portion weights, weight-loss advice, fasting, supplements or medical claims. If their answer suggests an illness, a special diet or a difficult relationship with food, return an empty "meals" list and kindly suggest speaking to a health worker.`,
       shape: `,"meals":[{"day":"Day 1","breakfast":"dish","lunch":"dish","dinner":"dish"}]`,
@@ -25,19 +32,25 @@ These are general ideas only. No calories, portion weights, weight-loss advice, 
     const travel = text(body.transport, 30);
     return travel && {
       facts: `- Usually travels by: ${travel}`,
-      rules: "Give tips on greener, safe and affordable ways to move around this city, such as public transport, sharing rides, combining trips and keeping a vehicle in good condition.",
+      rules: `Give tips on greener, safe and affordable ways to move around this city. Make each tip clearly different, and only suggest what makes sense for how they already travel.
+${TRAVEL[travel] ?? ""}`,
+      reject: travel === "Bus" ? CARPOOL : null,
       shape: "",
     };
   },
   light: (body) => {
-    const power = text(body.power, 40);
-    return power && {
-      facts: `- Main source of electricity: ${power}\n- Monthly spend: ${text(body.electricity, 40) || "not given"}`,
-      rules: "Give tips on using less electricity and fuel at home on a small budget. If they use a generator, say to run it outdoors, far from windows and doors, because its fumes can kill. Never suggest doing electrical wiring themselves.",
+    const power = text(body.power, 40), spend = String(body.electricity ?? ""), people = Number(body.people);
+    if (!power || !/^\d{1,9}$/.test(spend) || !["Weekly", "Monthly"].includes(body.period)) return null;
+    if (!Number.isInteger(people) || people < 1 || people > 999) return null;
+    return {
+      facts: `- Main source of electricity: ${power}\n- Spend: ${naira(spend)} ${body.period.toLowerCase()}\n- People in the home: ${people}`,
+      rules: `Give tips on using less electricity and fuel at home on a small budget. If they use a generator, say to run it outdoors, far from windows and doors, because its fumes can kill. Never suggest doing electrical wiring themselves.
+You do not know their tariff, hours of supply or appliances. So never say or hint that their usage, spending or bill is low, high, normal, good, impressive or efficient, and never compare it with other homes. Do not praise or criticise the amount.`,
       shape: "",
     };
   },
 };
+const naira = (amount) => `₦${Number(amount).toLocaleString("en-US")}`;
 
 function tipsRequest(body) {
   const city = text(body.city, 60);
@@ -56,7 +69,8 @@ Return only JSON: {"tips":[{"title":"short action","detail":"one or two sentence
     }],
     valid: (r) => Array.isArray(r?.tips) && r.tips.length > 0 &&
       r.tips.every((t) => isText(t?.title) && isText(t?.detail)) &&
-      (body.topic !== "food" || Array.isArray(r.meals)),
+      (body.topic !== "food" || Array.isArray(r.meals)) &&
+      !(habit.reject && r.tips.some((t) => habit.reject.test(`${t.title} ${t.detail}`))),
   };
 }
 
@@ -129,22 +143,41 @@ Give 3 to 6 items and 4 or 5 steps.`,
   };
 }
 
-// Saves what was asked and answered to your Google Sheet. Photos are never saved.
-async function saveToSheet(row) {
+// "Pumpkin leaves or ugu" names one vegetable twice, so keep only "ugu".
+const LEAVES = "(?:fluted )?pumpkin(?: lea(?:f|ves))?", UGU = "ugu(?: lea(?:f|ves))?", JOIN = "\\s*(?:,|/|\\(|\\bor\\b|\\band\\b)\\s*";
+const TWICE = new RegExp(`\\b(?:${LEAVES}${JOIN}${UGU}|${UGU}${JOIN}${LEAVES})\\b\\)?`, "gi");
+const tidy = (result) => JSON.parse(JSON.stringify(result), (_, value) =>
+  typeof value === "string" ? value.replace(TWICE, (found) => (/^[A-Z]/.test(found) ? "Ugu" : "ugu")) : value);
+
+// Sends a row, or a change to a row, to your Google Sheet. Photos are never saved.
+async function saveToSheet(content) {
   const url = process.env.SHEET_URL;
-  if (!url) return;
+  if (!url) return false;
   try {
     const response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(row),
+      headers: { "Content-Type": "text/plain" },
+      body: content,
       redirect: "manual", // Google answers with a redirect once the row is saved
-      signal: AbortSignal.timeout(6_000),
+      signal: AbortSignal.timeout(12_000),
     });
-    if (response.status >= 400) throw new Error(`HTTP ${response.status}`);
+    const saved = response.status === 302 && (response.headers.get("location") ?? "").includes("googleusercontent.com");
+    if (!saved) throw new Error(`Not saved (HTTP ${response.status})`);
+    return true;
   } catch (error) {
     console.error(`Sheet: ${error.message}`); // The visitor still gets their answer
+    return false;
   }
+}
+
+// Only these answers can be added to a row that already exists.
+function sheetChange(body) {
+  const change = {};
+  if (["Yes", "No"].includes(body.useful)) change.useful = body.useful;
+  if (isText(body.comment)) change.comment = text(body.comment, 500);
+  if (body.didIt === "Yes") change.didIt = "Yes";
+  if (body.afterPhoto === "Yes") change.afterPhoto = "Yes";
+  return change;
 }
 
 function sheetRow(id, body, result) {
@@ -154,7 +187,7 @@ function sheetRow(id, body, result) {
   const packing = (Array.isArray(result.sort) ? result.sort : []).map((s) => `Pack ${s?.type}: ${s?.pack}`).join("\n");
   const details = body.mode === "tips"
     ? { food: `Eats: ${text(body.food, 200)}`, transport: `Travel: ${text(body.transport, 30)}`,
-      light: `Power: ${text(body.power, 40)}. Spend: ${text(body.electricity, 40) || "not given"}` }[body.topic]
+      light: `Power: ${text(body.power, 40)}. Spend: ${naira(body.electricity)} ${body.period}. People at home: ${body.people}` }[body.topic]
     : body.mode === "cleanup" ? `${text(body.place, 40)}, ${body.images.length} photo(s)`
       : `${text(body.topic, 40)}. ${text(body.details, 200)}`;
   return {
@@ -163,11 +196,13 @@ function sheetRow(id, body, result) {
     city: text(body.city, 60),
     details,
     advice: [result.seen, plan, packing, meals].filter(Boolean).join("\n").slice(0, 5000),
+    firstTime: ["Yes", "No"].includes(body.firstTime) ? body.firstTime : "",
+    tester: /^T-[A-Z2-9]{8}$/.test(body.tester) ? body.tester : "",
   };
 }
 
 async function askGemini({ parts, valid, timeout = 25_000 }, key) {
-  const deadline = Date.now() + 50_000; // Leaves time to save the row before the 60-second limit.
+  const deadline = Date.now() + 45_000; // Leaves time to save the row before the 60-second limit.
   for (const model of MODELS) {
     const timeLeft = deadline - Date.now();
     if (timeLeft < 3_000) break;
@@ -205,20 +240,23 @@ export default async function handler(req, res) {
 
   const body = req.body && typeof req.body === "object" ? req.body : {};
   if (body.mode === "feedback") {
-    if (!/^[0-9a-f-]{36}$/.test(String(body.id)) || !["Yes", "No"].includes(body.useful)) {
+    const change = sheetChange(body), keys = Object.keys(change);
+    if (!/^[0-9a-f-]{36}$/.test(String(body.id)) || !keys.length) {
       return res.status(400).json({ error: "Please try again." });
     }
-    await saveToSheet({ id: body.id, useful: body.useful });
-    return res.status(200).json({ ok: true });
+    // "update:" makes an older sheet script refuse the change instead of adding an empty row.
+    const prefix = keys.length === 1 && change.useful ? "" : "update:";
+    const saved = await saveToSheet(prefix + JSON.stringify({ id: body.id, ...change }));
+    return saved ? res.status(200).json({ ok: true }) : res.status(502).json({ error: "That didn't save. Please try again." });
   }
   const request = body.mode === "tips" ? tipsRequest(body)
     : body.mode === "cleanup" ? cleanupRequest(body)
     : body.mode === "guide" ? guideRequest(body) : null;
   if (!request) return res.status(400).json({ error: "Please check your answers and try again." });
 
-  const result = await askGemini(request, key);
-  if (!result) return res.status(502).json({ error: "The coach is busy right now. Please try again in a minute." });
-  const id = crypto.randomUUID();
-  await saveToSheet(sheetRow(id, body, result));
+  const answer = await askGemini(request, key);
+  if (!answer) return res.status(502).json({ error: "The coach is busy right now. Please try again in a minute." });
+  const result = tidy(answer), id = crypto.randomUUID();
+  await saveToSheet(JSON.stringify(sheetRow(id, body, result)));
   return res.status(200).json({ ...result, id });
 }
