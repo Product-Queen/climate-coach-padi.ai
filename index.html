@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Climate Coach Padi.ai</title>
 <meta name="description" content="Practical climate tips for your daily habits, and safe action plans from a photo of waste.">
-<link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/logo.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <meta property="og:title" content="Climate Coach Padi.ai">
 <meta property="og:description" content="Climate tips for your daily life, safe ways to clean up waste, and ideas for a greener community.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://climate-coach-padiai.vercel.app/">
-<meta property="og:image" content="https://climate-coach-padiai.vercel.app/share.png">
+<meta property="og:image" content="https://climate-coach-padiai.vercel.app/share-card.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--ink:#10302f;--soft:#4a6462;--paper:#eef4f1;--card:#fff;--line:#c5d5cf;--sun:#f7c325;--deep:#0d5c57;--err:#9b2c1c}
@@ -71,7 +71,7 @@ a{color:var(--deep);font-weight:650}
 </head>
 <body>
 <header><div>
-  <img class="logo" src="/logo.svg" width="84" height="84" alt="">
+  <img class="logo" src="/logo.png" width="84" height="84" alt="">
   <h1>Climate Coach Padi.ai</h1>
   <p>Small, realistic changes for your daily life, safe ways to clean up waste, and ideas to make your community greener.</p>
 </div></header>
@@ -224,7 +224,7 @@ async function drawBadge({ title, reason }, name) {
   };
   c.fillStyle = "#f7c325"; c.fillRect(0, 0, size, size);
   c.strokeStyle = "#10302f"; c.lineWidth = 22; c.strokeRect(40, 40, size - 80, size - 80);
-  c.drawImage(await loadImage("/logo.svg"), size / 2 - 160, 110, 320, 320);
+  c.drawImage(await loadImage("/logo.png"), size / 2 - 160, 110, 320, 320);
   line(name || "This badge is for you", 535, 58, 600, "#10302f");
   line(title, 670, 118, 800, "#10302f");
   line(reason, 750, 44, 500, "#10302f");
